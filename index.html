@@ -105,6 +105,11 @@ let li=0,prog=[],tgt=null,run=false,done=[],stars=[],R,timer;
 const cnt=l=>l.reduce((a,b)=>a+1+(b.t=='rep'?cnt(b.body):0),0);
 const flat=l=>l.flatMap(x=>x.t=='rep'?Array.from({length:x.n},()=>flat(x.body)).flat():[x.t]);
 const msg=t=>{$('msg').textContent=t};
+// Level 1, only Forward blocks and not far enough: say exactly how many are missing
+function retryMsg(s){const L=LV[li],need=Math.abs(L.g[0]-L.s[0])+Math.abs(L.g[1]-L.s[1]),n=s.length,more=need-n;
+ if(li===0&&more>0&&s.every(c=>c===s[0])&&Math.abs(R.x-L.s[0])+Math.abs(R.y-L.s[1])===n)
+  return 'The robot moved '+(n===1?'one square':'two squares')+'. Add '+(more===1?'one more Forward block':'two more Forward blocks')+', then press Run again.';
+ return 'Not quite. The star is still waiting. Change your blocks, then press Run again.'}
 let AC=null,mute=false;
 function tone(f,d,ty,v,t0){
  if(mute)return;
@@ -149,7 +154,7 @@ function step(a){
  const d=dir(),nx=R.x+[0,1,0,-1][d],ny=R.y+[-1,0,1,0][d];
  const out=nx<0||ny<0||nx>4||ny>4,tree=LV[li].r.some(r=>r[0]==nx&&r[1]==ny);
  if(out||tree){const e=$('bot');e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');SFX.bump();
-  msg(tree?'Bonk! A tree is in the way. Reset and try another path.':'Bonk! That is the edge of the board. Reset and try again.');return false}
+  msg(tree?'Bonk! A tree is in the way. Change your blocks, then press Run again.':'Bonk! That is the edge of the board. Change your blocks, then press Run again.');return false}
  R.x=nx;R.y=ny;place();SFX.move();return true;
 }
 function go(){
@@ -157,11 +162,11 @@ function go(){
  if(!s.length){msg('Add some blocks first, then press Run.');return}
  run=true;let i=0;$('next').style.display='none';msg('Running…');
  timer=setInterval(()=>{
-  if(i>=s.length){clearInterval(timer);run=false;finish();return}
+  if(i>=s.length){clearInterval(timer);run=false;finish(s);return}
   if(!step(s[i++])){clearInterval(timer);run=false}
  },480);
 }
-function finish(){
+function finish(s){
  const L=LV[li];
  if(R.x==L.g[0]&&R.y==L.g[1]){
   const n=cnt(prog),st=n<=L.par?3:n<=L.par+2?2:1;
@@ -169,7 +174,7 @@ function finish(){
   msg('You did it! '+'★'.repeat(st)+'☆'.repeat(3-st)+(st<3?' Can you do it with fewer blocks?':' Perfect!')+(li==LV.length-1?'':''));
   if(li<LV.length-1)$('next').style.display='inline-block';else setTimeout(showEnd,1500);
   levels();
- }else{SFX.lose();msg('Not quite. The star is still waiting. Press Reset robot and change your blocks.')}
+ }else{SFX.lose();msg(retryMsg(s))}
 }
 function add(t){SFX.tap();
  if(run)return;
